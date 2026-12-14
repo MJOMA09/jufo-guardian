@@ -23,6 +23,7 @@ export type Database = {
           otp_hash: string
           used: boolean | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
@@ -54,6 +55,7 @@ export type Database = {
           type: string | null
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           evaluated?: boolean | null
@@ -88,6 +90,7 @@ export type Database = {
           updated_at: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           entry_count?: number
           id?: string
@@ -113,6 +116,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -142,6 +146,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -174,6 +179,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -204,6 +210,7 @@ export type Database = {
           resolved: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           author_label?: string | null
           content: string
@@ -234,6 +241,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -281,6 +289,7 @@ export type Database = {
           user_id: string
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           abstract?: string | null
           applicability?: string | null
@@ -352,6 +361,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -381,6 +391,7 @@ export type Database = {
           year_from: number | null
           year_to: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           domain?: string | null
@@ -413,6 +424,7 @@ export type Database = {
           year_from: number | null
           year_to: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           domain?: string | null
@@ -440,6 +452,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -459,9 +472,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_sifter_admin_stats: { Args: never; Returns: Json }
-      get_sifter_recent_searches: { Args: never; Returns: Json }
-      get_sifter_users: { Args: never; Returns: Json }
+      get_sifter_admin_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_sifter_recent_searches: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_sifter_users: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
