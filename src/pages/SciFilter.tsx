@@ -84,6 +84,8 @@ export default function Workspace() {
   const [yearTo, setYearTo] = useState("");
   const [domain, setDomain] = useState("");
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchCompleted, setSearchCompleted] = useState(false);
   const [papers, setPapers] = useState<Paper[]>([]);
   const [highOnly, setHighOnly] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -142,6 +144,8 @@ export default function Workspace() {
     if (!q || !user) return;
     setQuery(q); setYearFrom(yf); setYearTo(yt); setDomain(dm);
     setSearching(true);
+    setSearchError(null);
+    setSearchCompleted(false);
     setPapers([]);
     setSelectedId(null);
     setCenterTab("screening");
@@ -155,8 +159,19 @@ export default function Workspace() {
           domain: dm || undefined,
         },
       });
-      if (error) throw error;
-      const found: Paper[] = data.papers || [];
+      if (error) {
+        let message = "Scientific retrieval failed. Please try again later.";
+        if (error.context instanceof Response) {
+          const failure = await error.context.clone().json().catch(() => null);
+          if (typeof failure?.error === "string") message = failure.error;
+          if (typeof failure?.request_id === "string") message += ` Reference: ${failure.request_id}`;
+        }
+        throw new Error(message);
+      }
+      if (data?.error || !Array.isArray(data?.papers)) {
+        throw new Error(typeof data?.error === "string" ? data.error : "Scientific retrieval returned an unexpected response. Please try again.");
+      }
+      const found: Paper[] = data.papers;
 
       const { data: search, error: sErr } = await supabase.from("scifilter_searches").insert({
         user_id: user.id, query: q,
@@ -174,14 +189,17 @@ export default function Workspace() {
           concepts: p.concepts, relevance: p.relevance, relevance_score: p.relevance_score,
           explanation: p.explanation,
         }));
-        const { data: inserted } = await supabase.from("scifilter_papers").insert(rows).select();
+        const { data: inserted, error: paperError } = await supabase.from("scifilter_papers").insert(rows).select();
+        if (paperError) throw new Error("Papers were retrieved but could not be saved. Please try again.");
         const list = (inserted || []).map(r => ({ ...r, concepts: (r.concepts as string[]) || [] })) as Paper[];
         setPapers(list);
         setSelectedId(list[0]?.id ?? null);
       }
+      setSearchCompleted(true);
       toast({ title: "Search complete", description: `Found ${found.length} papers.` });
       loadWorkspace();
     } catch (e: any) {
+      setSearchError(e.message || "Scientific retrieval failed. Please try again.");
       toast({ title: "Search failed", description: e.message, variant: "destructive" });
     } finally {
       setSearching(false);
@@ -191,6 +209,7 @@ export default function Workspace() {
   const handleSearch = (e: React.FormEvent) => { e.preventDefault(); runSearch(); };
 
   const openHistory = async (searchId: string, q: string) => {
+    setSearchError(null); setSearchCompleted(false);
     setSearching(true);
     setCenterTab("screening");
     try {
@@ -207,6 +226,7 @@ export default function Workspace() {
   };
 
   const openCollection = async (col: Row) => {
+    setSearchError(null); setSearchCompleted(false);
     setSearching(true);
     setCenterTab("screening");
     try {
@@ -308,6 +328,7 @@ export default function Workspace() {
   };
 
   const newWorkflow = () => {
+    setSearchError(null); setSearchCompleted(false);
     setPapers([]); setSelectedId(null); setQuery(""); setYearFrom(""); setYearTo(""); setDomain("");
     setHighOnly(false); setCenterTab("screening"); setActiveCollection(null);
     toast({ title: "New workflow", description: "Workspace cleared — start a fresh screening run." });
@@ -543,10 +564,19 @@ export default function Workspace() {
                           <Loader2 className="h-5 w-5 mx-auto mb-2 animate-spin" />Screening literature…
                         </div>
                       )}
-                      {!searching && visible.length === 0 && (
+                      {!searching && searchError && (
+                        <div role="alert" className="p-5 rounded-lg border border-destructive/30 bg-destructive/5">
+                          <p className="text-sm font-medium text-destructive">Search failed</p>
+                          <p className="mt-2 text-sm text-muted-foreground break-words">{searchError}</p>
+                          <p className="mt-2 text-xs text-muted-foreground">This is a retrieval or save failure, not a zero-result search. Submit your search again to retry.</p>
+                        </div>
+                      )}
+                      {!searching && !searchError && visible.length === 0 && (
                         <div className="p-10 text-center">
                           <Sparkles className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                          <p className="text-sm text-muted-foreground">Start a search to populate your screening board.</p>
+                          <p className="text-sm text-muted-foreground">{searchCompleted
+                            ? papers.length ? "No papers match the current screening filter. Turn off High only to see all results." : "No papers matched this search. Try a broader query or different filters."
+                            : "Start a search to populate your screening board."}</p>
                         </div>
                       )}
                       {visible.map(p => {
