@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797259264426,
+      "tag": "0000_restrict_public_jufo_entry_reads",
+      "breakpoints": true
+    }
+  ]
+}
